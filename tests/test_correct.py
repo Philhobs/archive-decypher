@@ -34,4 +34,7 @@ def test_prompt_includes_original_text():
     with patch("pipeline.correct.ollama.chat", side_effect=capture_call):
         correct_text("my manuscript text", model="llama3")
 
+    assert len(captured["messages"]) == 1
+    assert captured["messages"][0]["role"] == "user"
     assert "my manuscript text" in captured["messages"][0]["content"]
+    assert "OCR" in captured["messages"][0]["content"]
