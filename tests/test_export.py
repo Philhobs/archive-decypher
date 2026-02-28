@@ -20,6 +20,8 @@ def test_docx_contains_all_pages(tmp_path):
     full_text = " ".join(p.text for p in doc.paragraphs)
     for page_text in pages:
         assert page_text in full_text
+    for i in range(1, len(pages) + 1):
+        assert f"Page {i}" in full_text
 
 
 def test_low_confidence_marker_preserved(tmp_path):
