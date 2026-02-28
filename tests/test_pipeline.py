@@ -55,7 +55,7 @@ def test_pipeline_flags_low_confidence_pages(tmp_pdf, tmp_path):
          patch("pipeline.load_model", return_value=MagicMock()), \
          patch("pipeline.recognize.rpred.rpred", return_value=[MagicMock(prediction="line", confidences=[0.3])]), \
          patch("pipeline.correct.ollama.chat", side_effect=Exception("offline")):
-
+        # correct.py catches ollama exceptions and returns raw text (see correct.py:correct_text)
         run_pipeline(
             input_path=tmp_pdf,
             model_path=model_path,
