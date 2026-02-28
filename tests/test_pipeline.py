@@ -17,10 +17,7 @@ def tmp_pdf(tmp_path):
 
 
 def _make_mock_record(text="Sample line", conf=0.95):
-    r = MagicMock()
-    r.prediction = text
-    r.confidences = [conf]
-    return r
+    return {"text": text, "confidences": [conf]}
 
 
 def test_pipeline_produces_docx(tmp_pdf, tmp_path):
@@ -28,9 +25,9 @@ def test_pipeline_produces_docx(tmp_pdf, tmp_path):
     model_path.touch()
     output_path = tmp_path / "out.docx"
 
-    with patch("pipeline.segment.blla.segment", return_value=MagicMock()), \
-         patch("pipeline.recognize.models.load_any", return_value=MagicMock()), \
-         patch("pipeline.recognize.rpred.rpred", return_value=[_make_mock_record()]), \
+    with patch("pipeline.segment.blla.segment", return_value=MagicMock()) as mock_seg, \
+         patch("pipeline.load_model", return_value=MagicMock()) as mock_load, \
+         patch("pipeline.recognize.rpred.rpred", return_value=[MagicMock(prediction="line", confidences=[0.95])]) as mock_rpred, \
          patch("pipeline.correct.ollama.chat", return_value={"message": {"content": "Corrected."}}):
 
         result = run_pipeline(
@@ -42,6 +39,9 @@ def test_pipeline_produces_docx(tmp_pdf, tmp_path):
 
     assert result == output_path
     assert output_path.exists()
+    mock_seg.assert_called_once()
+    mock_load.assert_called_once_with(model_path)
+    mock_rpred.assert_called_once()
 
 
 def test_pipeline_flags_low_confidence_pages(tmp_pdf, tmp_path):
@@ -52,8 +52,8 @@ def test_pipeline_flags_low_confidence_pages(tmp_pdf, tmp_path):
     from docx import Document
 
     with patch("pipeline.segment.blla.segment", return_value=MagicMock()), \
-         patch("pipeline.recognize.models.load_any", return_value=MagicMock()), \
-         patch("pipeline.recognize.rpred.rpred", return_value=[_make_mock_record(conf=0.3)]), \
+         patch("pipeline.load_model", return_value=MagicMock()), \
+         patch("pipeline.recognize.rpred.rpred", return_value=[MagicMock(prediction="line", confidences=[0.3])]), \
          patch("pipeline.correct.ollama.chat", side_effect=Exception("offline")):
 
         run_pipeline(
@@ -74,8 +74,8 @@ def test_pipeline_calls_progress_callback(tmp_pdf, tmp_path):
     messages = []
 
     with patch("pipeline.segment.blla.segment", return_value=MagicMock()), \
-         patch("pipeline.recognize.models.load_any", return_value=MagicMock()), \
-         patch("pipeline.recognize.rpred.rpred", return_value=[_make_mock_record()]), \
+         patch("pipeline.load_model", return_value=MagicMock()), \
+         patch("pipeline.recognize.rpred.rpred", return_value=[MagicMock(prediction="line", confidences=[0.95])]), \
          patch("pipeline.correct.ollama.chat", return_value={"message": {"content": "ok"}}):
 
         run_pipeline(
