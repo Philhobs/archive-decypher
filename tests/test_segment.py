@@ -17,7 +17,7 @@ def test_segment_returns_segmentation_object(tmp_path):
     assert result is mock_seg
 
 
-def test_segment_opens_image(tmp_path):
+def test_segment_passes_pil_image_to_blla(tmp_path):
     img_path = tmp_path / "page.png"
     Image.new("RGB", (100, 100)).save(str(img_path))
 
@@ -26,3 +26,5 @@ def test_segment_opens_image(tmp_path):
 
     call_args = mock_blla.call_args
     assert call_args is not None
+    arg = call_args.args[0]
+    assert isinstance(arg, Image.Image)

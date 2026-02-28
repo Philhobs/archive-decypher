@@ -15,9 +15,20 @@ def test_recognize_returns_list_of_dicts(tmp_path):
     mock_record.prediction = "Transcribed line text"
     mock_record.confidences = [0.95, 0.87, 0.91]
 
-    with patch("pipeline.recognize.models.load_any", return_value=MagicMock()):
-        with patch("pipeline.recognize.rpred.rpred", return_value=[mock_record]):
-            result = recognize_page(img_path, MagicMock(), model_path)
+    mock_model = MagicMock()
+    mock_seg = MagicMock()
+
+    with patch("pipeline.recognize.models.load_any", return_value=mock_model) as mock_load:
+        with patch("pipeline.recognize.rpred.rpred", return_value=[mock_record]) as mock_rpred:
+            result = recognize_page(img_path, mock_seg, model_path)
+
+    # Verify load_any was called with the model path
+    mock_load.assert_called_once_with(str(model_path))
+
+    # Verify rpred was called with the correct model and segmentation
+    rpred_kwargs = mock_rpred.call_args
+    assert rpred_kwargs.kwargs["network"] is mock_model
+    assert rpred_kwargs.kwargs["bounds"] is mock_seg
 
     assert isinstance(result, list)
     assert len(result) == 1

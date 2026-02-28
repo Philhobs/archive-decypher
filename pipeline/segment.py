@@ -9,5 +9,5 @@ def segment_page(image_path: Path):
 
     Returns a Kraken Segmentation object containing detected baselines.
     """
-    im = Image.open(str(image_path))
-    return blla.segment(im)
+    with Image.open(str(image_path)) as im:
+        return blla.segment(im)
